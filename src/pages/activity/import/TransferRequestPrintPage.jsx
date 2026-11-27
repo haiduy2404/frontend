@@ -162,7 +162,7 @@ const toTitleCaseVi = (value) => {
         parts.push(`${text}${scales[i] ? ` ${scales[i]}` : ""}`);
     }
 
-    const result = parts.join(" ").replace(/\s+/g, " ").trim();
+    const result = parts.join(", ").replace(/\s+/g, " ").trim();
 
     return `${result.charAt(0).toUpperCase()}${result.slice(1)} đồng`;
     };
