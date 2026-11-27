@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import "../../../styles/TransferPaymentPrintPage.css";
 import { printWithPageSize, PAGE_SIZE } from "../../../utils/printUtils";
 import { getWarehouseReceiptByCode } from "../../../services/warehouseReceiptService";
 import { getMetadata } from "../../../services/metadataService";
 import { formatViDateLong } from "../../../utils/dateUtils";
+import { calculateImportReceiptTotals } from "../../../utils/importReceiptTotals";
 
 function TransferRequestPrintPage() {
   const [metadataMap, setMetadataMap] = useState({});
@@ -167,34 +168,7 @@ const toTitleCaseVi = (value) => {
     };
 
 
-    const totalAmount = useMemo(() => {
-      const lines = receipt?.inventory_lines || [];
-
-      return lines.reduce((sum, line) => {
-        const quantity = Number(line.original_quantity || line.quantity || 0);
-        const unitPrice = Number(line.unit_price || 0);
-
-        return sum + quantity * unitPrice;
-      }, 0);
-    }, [receipt]);
-
-    const roundMoney = (value) =>
-      Math.round((Number(value) || 0) + Number.EPSILON);
-
-    const vatAmount = useMemo(() => {
-      const lines = receipt?.inventory_lines || [];
-
-      return lines.reduce((sum, line) => {
-        const quantity = Number(line.original_quantity || line.quantity || 0);
-        const unitPrice = Number(line.unit_price || 0);
-        const amount = quantity * unitPrice;
-        const vatRate = Number(line.vat || line.vat_rate || 0);
-
-        return sum + roundMoney(amount * (vatRate / 100));
-      }, 0);
-    }, [receipt]);
-
-    const grandTotal = roundMoney(totalAmount + vatAmount);
+    const { grandTotal } = calculateImportReceiptTotals(receipt);
 
     useEffect(() => {
     const fetchMetadata = async () => {
