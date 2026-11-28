@@ -141,7 +141,8 @@ const handlePrint = async () => {
       );
 
       const unitPrice = parseNumber(line.unit_price || 0);
-      const amount = actualQuantity * unitPrice;
+      // Làm tròn thành tiền từng dòng đến đồng (toFixed(6) loại sai số float).
+      const amount = Math.round(Number((actualQuantity * unitPrice).toFixed(6)));
 
       return {
         id: line.id || line.item_id || index + 1,

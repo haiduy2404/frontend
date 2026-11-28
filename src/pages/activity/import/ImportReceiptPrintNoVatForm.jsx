@@ -258,12 +258,22 @@ const numberToVietnameseText = (value) => {
         length: Math.max(DEFAULT_ITEM_ROWS, inventoryLines.length),
     }).map((_, index) => inventoryLines[index] || null);
 
-    const totalAmount = inventoryLines.reduce((sum, line) => {
-    const quantity = Number(line?.original_quantity || line?.quantity || 0);
-    const unitPrice = Number(line?.unit_price || 0);
+    // Thành tiền từng dòng làm tròn đến đồng trước khi cộng tổng, giống hóa
+    // đơn GTGT. toFixed(6) loại sai số float (282.6 * 18939 = 5352161.3999...).
+    const lineAmount = (line) =>
+      Math.round(
+        Number(
+          (
+            Number(line?.original_quantity || line?.quantity || 0) *
+            Number(line?.unit_price || 0)
+          ).toFixed(6)
+        )
+      );
 
-    return sum + quantity * unitPrice;
-}, 0);
+    const totalAmount = inventoryLines.reduce(
+      (sum, line) => sum + lineAmount(line),
+      0
+    );
 
 const signerNguoiLapPhieu =
   signerVatLieuVienFromInput ||
@@ -389,8 +399,7 @@ const signerGiamDoc =
             <tbody>
                 {displayRows.map((line, index) => {
                 const quantity = Number(line?.original_quantity || line?.quantity || 0);
-                const unitPrice = Number(line?.unit_price || 0);
-                const amount = quantity * unitPrice;
+                const amount = lineAmount(line);
 
                 return (
                     <tr key={index} className="receipt-item-row">

@@ -670,7 +670,10 @@ function ReceiptReportPageAcordingCompany() {
                       item.unit_price || item.unitPrice || 0
                     );
 
-                    const amount = quantity * unitPrice;
+                    // Làm tròn từng dòng đến đồng, khớp tổng backend.
+                    const amount = Math.round(
+                      Number((quantity * unitPrice).toFixed(6))
+                    );
 
                     return (
                       <tr
