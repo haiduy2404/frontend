@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import "../../../styles/TransferPaymentPrintPage.css";
 import { printWithPageSize, PAGE_SIZE } from "../../../utils/printUtils";
 import { getWarehouseReceiptByCode } from "../../../services/warehouseReceiptService";
 import { getMetadata } from "../../../services/metadataService";
 import { formatViDateLong } from "../../../utils/dateUtils";
-import { calculateImportReceiptTotals } from "../../../utils/importReceiptTotals";
 
 function TransferRequestPrintPage() {
   const [metadataMap, setMetadataMap] = useState({});
