@@ -1,5 +1,7 @@
 import {
   useEffect,
+  useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -19,6 +21,7 @@ import {
 import {
   getDefaultImportOrderFilters,
   buildImportOrderFilterParams,
+  validateImportOrderDateFilter,
 } from "../../pages/activity/import/utils/importOrderFilterUtils";
 
 
@@ -252,31 +255,72 @@ function useImportOrderListController({
      FETCH LIST
      ========================================================= */
 
+  // Every request gets a number; only the newest one may write to state.
+  // Typing, switching status and paging fire requests close together, and an
+  // older slow response used to land last and overwrite the newer list.
+  const requestSeqRef =
+    useRef(0);
+
+
+  // A custom date range that is half filled or reversed is not ready: the
+  // list is not reloaded for it (see the load effect below).
+  const filtersReady =
+    !validateImportOrderDateFilter(
+      filters
+    );
+
+  const filterParams =
+    useMemo(
+      () =>
+        buildImportOrderFilterParams(
+          filters
+        ),
+      [filters]
+    );
+
+  const filterParamsKey =
+    JSON.stringify(
+      filterParams
+    );
+
+
+  // Callers outside the list (approve / reject / delete) call this to reload
+  // after an action; `overrides` lets them force e.g. { page: 1 } before the
+  // page state has re-rendered.
   const fetchImportOrders =
     async (
-      customParams = {}
+      overrides = {}
     ) => {
+      const requestSeq =
+        ++requestSeqRef.current;
+
+      const isStale = () =>
+        requestSeq !==
+        requestSeqRef.current;
+
       try {
         setLoading(true);
-
-        const filterParams =
-          buildImportOrderFilterParams(
-            filters
-          );
 
         const response =
           await getWarehouseReceiptsPageable(
             {
-              search,
+              search:
+                debouncedSearch.trim() ||
+                undefined,
+
               page,
 
               page_size:
                 pageSize,
 
               ...filterParams,
-              ...customParams,
+              ...overrides,
             }
           );
+
+        if (isStale()) {
+          return;
+        }
 
         const data =
           unwrapData(response);
@@ -359,6 +403,10 @@ function useImportOrderListController({
           firstRow.code
         );
       } catch (error) {
+        if (isStale()) {
+          return;
+        }
+
         console.error(
           "LOAD IMPORT ORDERS ERROR:",
           error.response?.data ||
@@ -372,7 +420,9 @@ function useImportOrderListController({
         setImportOrders([]);
         setTotal(0);
       } finally {
-        setLoading(false);
+        if (!isStale()) {
+          setLoading(false);
+        }
       }
     };
 
@@ -382,6 +432,15 @@ function useImportOrderListController({
      ========================================================= */
 
   useEffect(() => {
+    // Nothing new typed (e.g. first render with a restored search): do not
+    // reset the restored page back to 1.
+    if (
+      search ===
+      debouncedSearch
+    ) {
+      return undefined;
+    }
+
     const timer =
       setTimeout(() => {
         setPage(1);
@@ -393,15 +452,26 @@ function useImportOrderListController({
 
     return () =>
       clearTimeout(timer);
-  }, [search]);
+  }, [search, debouncedSearch]);
 
 
+  // Single place that loads the list. Search text, status, time range, page
+  // and page size are all inputs, so changing ANY of them reloads it. Before,
+  // only search/page/pageSize were here and the filter dropdowns fired their
+  // own request built from the previous render's filters - choosing
+  // "Trạng thái: Tất cả" after a status kept sending the old status.
   useEffect(() => {
+    if (!filtersReady) {
+      return;
+    }
+
     fetchImportOrders();
   }, [
     page,
     pageSize,
     debouncedSearch,
+    filterParamsKey,
+    filtersReady,
   ]);
 
 
@@ -545,46 +615,26 @@ function useImportOrderListController({
         nextFilters
       );
 
+      // The list reloads from the effect above once filters change.
+      setPage(1);
+
 
       if (
         nextFilters.time_type ===
-        "custom"
-      ) {
-        if (
-          !nextFilters.start_date ||
-          !nextFilters.end_date
-        ) {
-          return;
-        }
-
-        if (
-          new Date(
-            nextFilters.start_date
-          ) >
+          "custom" &&
+        nextFilters.start_date &&
+        nextFilters.end_date &&
+        new Date(
+          nextFilters.start_date
+        ) >
           new Date(
             nextFilters.end_date
           )
-        ) {
-          alert(
-            "Ngày bắt đầu không được lớn hơn ngày kết thúc"
-          );
-
-          return;
-        }
-      }
-
-
-      const filterParams =
-        buildImportOrderFilterParams(
-          nextFilters
+      ) {
+        alert(
+          "Ngày bắt đầu không được lớn hơn ngày kết thúc"
         );
-
-      setPage(1);
-
-      fetchImportOrders({
-        page: 1,
-        ...filterParams,
-      });
+      }
     };
 
 
@@ -613,25 +663,8 @@ function useImportOrderListController({
         nextFilters
       );
 
+      // The list reloads from the effect above once filters change.
       setPage(1);
-
-
-      if (
-        value === "custom"
-      ) {
-        return;
-      }
-
-
-      const filterParams =
-        buildImportOrderFilterParams(
-          nextFilters
-        );
-
-      fetchImportOrders({
-        page: 1,
-        ...filterParams,
-      });
     };
 
 
