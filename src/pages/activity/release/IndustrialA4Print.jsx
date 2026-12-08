@@ -179,7 +179,7 @@ const handlePrint = async () => {
   // PHÂN TRANG
   // ============================================================
 
-  const ROWS_PER_PAGE = 20;
+  const ROWS_PER_PAGE = 22;
   const MIN_DISPLAY_ROWS = 15;
 
   const pages = useMemo(() => {
