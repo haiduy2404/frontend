@@ -5,6 +5,7 @@ import { printWithPageSize, PAGE_SIZE } from "../../../utils/printUtils";
 import { getWarehouseReceiptByCode } from "../../../services/warehouseReceiptService";
 import { getMetadata } from "../../../services/metadataService";
 import { formatViDateLong } from "../../../utils/dateUtils";
+import { calculateImportReceiptTotals } from "../../../utils/importReceiptTotals";
 
 function TransferRequestPrintPage() {
   const [metadataMap, setMetadataMap] = useState({});
@@ -167,30 +168,11 @@ const toTitleCaseVi = (value) => {
     };
 
 
-    // Thành tiền và VAT của từng dòng được làm tròn đến đồng TRƯỚC khi cộng,
-    // giống hóa đơn GTGT; nếu không sẽ lệch vài đồng khi số lượng có phần lẻ.
-    const { totalAmount, vatAmount } = useMemo(() => {
-      const lines = receipt?.inventory_lines || [];
-      // toFixed(6) loại sai số float (282.6 * 18939 = 5352161.3999...).
-      const roundMoney = (value) =>
-        Math.round(Number((Number(value) || 0).toFixed(6)));
-
-      return lines.reduce(
-        (acc, line) => {
-          const quantity = Number(line.original_quantity || line.quantity || 0);
-          const unitPrice = Number(line.unit_price || 0);
-          const amount = roundMoney(quantity * unitPrice);
-          const vatRate = Number(line.vat || line.vat_rate || 0);
-
-          acc.totalAmount += amount;
-          acc.vatAmount += roundMoney(amount * (vatRate / 100));
-          return acc;
-        },
-        { totalAmount: 0, vatAmount: 0 }
-      );
-    }, [receipt]);
-
-    const grandTotal = totalAmount + vatAmount;
+    // Lấy tổng tiền theo đúng công thức của phiếu nhập kho (hàm dùng chung).
+    const { grandTotal } = useMemo(
+      () => calculateImportReceiptTotals(receipt),
+      [receipt]
+    );
 
     useEffect(() => {
     const fetchMetadata = async () => {

@@ -9,7 +9,10 @@ import {
   formatISOToViDate,
   formatViDateLong,
 } from "../../../utils/dateUtils";
-import { calculateImportReceiptTotals } from "../../../utils/importReceiptTotals";
+import {
+  calculateImportReceiptTotals,
+  getLineAmount,
+} from "../../../utils/importReceiptTotals";
 
 function ImportReceiptPrintVatForm() {
   const navigate = useNavigate();
@@ -294,84 +297,9 @@ const numberToVietnameseText = (value) => {
 
     const hasExtraPages = extraPages.length > 0;
 
-    // Round to whole đồng. toFixed(6) first strips float noise
-    // (e.g. 282.6 * 18939 = 5352161.399999999) so .5 cases round correctly.
-    const roundMoney = (value) =>
-      Math.round(Number((Number(value) || 0).toFixed(6)));
-
-    // Thành tiền của từng dòng được làm tròn đến đồng, giống hóa đơn GTGT.
-    // Tổng tiền hàng phải là tổng các dòng ĐÃ làm tròn, nếu không sẽ lệch
-    // vài đồng so với hóa đơn khi số lượng có phần lẻ (vd 423,9 kg).
-    const lineAmount = (line) =>
-      roundMoney(
-        Number(line?.original_quantity || line?.quantity || 0) *
-          Number(line?.unit_price || 0)
-      );
-
-    const totalAmount = inventoryLines.reduce(
-      (sum, line) => sum + lineAmount(line),
-      0
-    );
-
-    const autoVatSummary = inventoryLines.reduce(
-      (acc, line) => {
-        const amount = lineAmount(line);
-
-        const rate = String(
-          Number(line?.vat || line?.vat_rate || 0)
-        );
-
-        const vat = roundMoney(
-          amount * (Number(rate) / 100)
-        );
-
-        acc[rate] = (acc[rate] || 0) + vat;
-
-        return acc;
-      },
-      {
-        0: 0,
-        5: 0,
-        8: 0,
-        10: 0,
-      }
-    );
-
-    const vatAmountSummary = receipt?.vat_amount_summary || {};
-
-    const vatSummary = {
-      0:
-        vatAmountSummary.vat0amount !== null &&
-        vatAmountSummary.vat0amount !== undefined
-          ? Number(vatAmountSummary.vat0amount || 0)
-          : autoVatSummary["0"],
-
-      5:
-        vatAmountSummary.vat5amount !== null &&
-        vatAmountSummary.vat5amount !== undefined
-          ? Number(vatAmountSummary.vat5amount || 0)
-          : autoVatSummary["5"],
-
-      8:
-        vatAmountSummary.vat8amount !== null &&
-        vatAmountSummary.vat8amount !== undefined
-          ? Number(vatAmountSummary.vat8amount || 0)
-          : autoVatSummary["8"],
-
-      10:
-        vatAmountSummary.vat10amount !== null &&
-        vatAmountSummary.vat10amount !== undefined
-          ? Number(vatAmountSummary.vat10amount || 0)
-          : autoVatSummary["10"],
-    };
-
-    const totalVat =
-      vatSummary["0"] +
-      vatSummary["5"] +
-      vatSummary["8"] +
-      vatSummary["10"];
-
-    const grandTotal = Math.round(totalAmount + totalVat);
+    // Dùng hàm chung để Tổng cộng luôn khớp với phiếu chuyển tiền.
+    const { totalAmount, vatSummary, grandTotal } =
+      calculateImportReceiptTotals(receipt);
 
   return (
     <div className="import-receipt-print-page">
@@ -475,7 +403,7 @@ const numberToVietnameseText = (value) => {
             <tbody>
                 {firstPageRows.map((line, index) => {
                 const quantity = Number(line?.original_quantity || line?.quantity || 0);
-                const amount = lineAmount(line);
+                const amount = getLineAmount(line);
 
                 return (
                     <tr key={index} className="receipt-item-row">
@@ -665,7 +593,7 @@ const numberToVietnameseText = (value) => {
                     {pageRows.map((line, index) => {
                     const quantity = Number(line?.original_quantity || line?.quantity || 0);
                     const unitPrice = Number(line?.unit_price || 0);
-                    const amount = lineAmount(line);
+                    const amount = getLineAmount(line);
 
                     return (
                         <tr key={index} className="receipt-item-row">
