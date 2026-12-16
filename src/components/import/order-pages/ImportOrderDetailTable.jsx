@@ -1,10 +1,7 @@
 function ImportOrderDetailTable({
   detailLoading,
 
-  detailRows,
   filteredDetailRows,
-
-  detailTotalAmount,
 
   parseMoney,
   formatViNumber,
@@ -221,7 +218,7 @@ function ImportOrderDetailTable({
 
                 <td className="number-col">
                   {formatViQuantity(
-                    detailRows.reduce(
+                    filteredDetailRows.reduce(
                       (
                         sum,
                         item
@@ -241,7 +238,13 @@ function ImportOrderDetailTable({
 
                 <td className="number-col">
                   {formatViNumber(
-                    detailTotalAmount,
+                    filteredDetailRows.reduce(
+                      (sum, item) =>
+                        sum +
+                        parseMoney(item.original_quantity || 0) *
+                          parseMoney(item.unit_price || 0),
+                      0
+                    ),
                     0
                   )}
                 </td>
