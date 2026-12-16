@@ -4,6 +4,8 @@ import {
   RiLoader4Line,
   RiSave3Line,
 } from "react-icons/ri";
+import { formatQuantityVi } from "../../../utils/quantityFormat";
+import ReleaseAllStockCell from "../../release/ReleaseAllStockCell";
 
 function WarehouseReleaseActualModal({
   controller,
@@ -20,10 +22,13 @@ function WarehouseReleaseActualModal({
     headerData,
     items,
     fillActualQuantity,
+    releaseAllRowId,
 
     closeActualModal,
     handleChangeActualQuantity,
+    handleBlurActualQuantity,
     handleFillActualToggle,
+    handleReleaseAllStock,
     handleSaveActualQuantity,
     handleCompleteRelease,
 
@@ -152,27 +157,25 @@ function WarehouseReleaseActualModal({
                     <span>
                       Yêu cầu:
                       <strong>
-                        {formatViNumber(
-                          totalRequested,
-                          2
-                        )}
+                        {formatQuantityVi(totalRequested)}
                       </strong>
                     </span>
 
                     <span>
                       Thực xuất:
                       <strong>
-                        {formatViNumber(
-                          totalActual,
-                          2
-                        )}
+                        {formatQuantityVi(totalActual)}
                       </strong>
                     </span>
                   </div>
                 </div>
 
                 <div className="warehouse-release-actual-table-wrap">
-                  <table className="warehouse-release-actual-table">
+                  <table
+                    className={`warehouse-release-actual-table${
+                      canSaveActual ? " has-stock-col" : ""
+                    }`}
+                  >
                     <colgroup>
                       <col className="warehouse-release-actual-col-stt" />
                       <col className="warehouse-release-actual-col-code" />
@@ -181,6 +184,9 @@ function WarehouseReleaseActualModal({
                       <col className="warehouse-release-actual-col-ratio" />
                       <col className="warehouse-release-actual-col-requested" />
                       <col className="warehouse-release-actual-col-actual" />
+                      {canSaveActual && (
+                        <col className="release-all-stock-col" />
+                      )}
                     </colgroup>
 
                     <thead>
@@ -192,6 +198,7 @@ function WarehouseReleaseActualModal({
                         <th>Tỷ lệ chuyển đổi</th>
                         <th>SL yêu cầu</th>
                         <th>SL thực xuất</th>
+                        {canSaveActual && <th>Tồn kho</th>}
                       </tr>
                     </thead>
 
@@ -200,7 +207,7 @@ function WarehouseReleaseActualModal({
                         <tr>
                           <td
                             className="warehouse-release-actual-empty"
-                            colSpan={7}
+                            colSpan={canSaveActual ? 8 : 7}
                           >
                             Không có chi tiết hàng hóa
                           </td>
@@ -249,9 +256,23 @@ function WarehouseReleaseActualModal({
                                   event.target.value
                                 )
                               }
+                              onBlur={() =>
+                                handleBlurActualQuantity(item.id)
+                              }
                               disabled={!canSaveActual}
                             />
                           </td>
+
+                          {canSaveActual && (
+                            <ReleaseAllStockCell
+                              note={item.stock_note}
+                              loading={releaseAllRowId === item.id}
+                              disabled={
+                                releaseAllRowId !== null || saving || completing
+                              }
+                              onClick={() => handleReleaseAllStock(item)}
+                            />
+                          )}
                         </tr>
                       ))}
 
@@ -262,18 +283,14 @@ function WarehouseReleaseActualModal({
                           </td>
 
                           <td className="number-col">
-                            {formatViNumber(
-                              totalRequested,
-                              2
-                            )}
+                            {formatQuantityVi(totalRequested)}
                           </td>
 
                           <td className="number-col">
-                            {formatViNumber(
-                              totalActual,
-                              2
-                            )}
+                            {formatQuantityVi(totalActual)}
                           </td>
+
+                          {canSaveActual && <td></td>}
                         </tr>
                       )}
                     </tbody>

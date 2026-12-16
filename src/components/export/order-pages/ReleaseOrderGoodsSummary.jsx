@@ -1,6 +1,7 @@
 import {
   RiEyeLine,
 } from "react-icons/ri";
+import { formatQuantityVi } from "../../../utils/quantityFormat";
 
 
 function ReleaseOrderGoodsSummary({
@@ -165,9 +166,8 @@ function ReleaseOrderGoodsSummary({
                       </td>
 
                       <td className="number-col">
-                        {formatViNumber(
-                          item.requested_quantity,
-                          2
+                        {formatQuantityVi(
+                          parseNumber(item.requested_quantity)
                         )}
                       </td>
                     </tr>
@@ -189,10 +189,7 @@ function ReleaseOrderGoodsSummary({
                 </td>
 
                 <td className="number-col">
-                  {formatViNumber(
-                    totalRequested,
-                    2
-                  )}
+                  {formatQuantityVi(totalRequested)}
                 </td>
               </tr>
             </tfoot>

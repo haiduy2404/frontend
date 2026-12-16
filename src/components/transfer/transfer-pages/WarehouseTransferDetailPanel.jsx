@@ -8,6 +8,7 @@ import WarehouseTransferSidePanel from "./WarehouseTransferSidePanel";
 
 import {
   formatDateTimeVi,
+  formatCount,
   formatQuantity,
 } from "./utils/warehouseTransferUtils";
 
@@ -84,7 +85,7 @@ export default function WarehouseTransferDetailPanel({
 
           <div className="warehouse-transfer-summary-cell">
             <small>TỔNG SỐ LƯỢNG</small>
-            <strong>{formatQuantity(detail.totalItems)}</strong>
+            <strong>{formatCount(detail.totalItems)}</strong>
             <span>mặt hàng</span>
           </div>
 

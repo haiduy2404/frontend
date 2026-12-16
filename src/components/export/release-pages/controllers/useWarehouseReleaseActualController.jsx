@@ -2,9 +2,20 @@ import { useState } from "react";
 import { useAuth } from "../../../../contexts/AuthContext";
 import { unwrapData } from "../../../../utils/apiUtils";
 import {
+  formatQuantityVi,
+  limitQuantityInput,
+  truncateQuantity,
+} from "../../../../utils/quantityFormat";
+import {
+  describeReleaseStock,
+  getReleaseAllQuantity,
+  isConversionResidue,
+} from "../../../../utils/releaseAllStock";
+import {
   getReleaseOrderByCode,
   updateReleaseOrder,
   completeReleaseOrder,
+  getReleaseAvailableStock,
 } from "../../../../services/releaseOrderService";
 
 const EMPTY_HEADER = {
@@ -50,6 +61,12 @@ const formatViNumber = (value, fractionDigits = 2) => {
   });
 };
 
+// Ô trống vẫn để trống: "chưa nhập" khác với 0.
+const formatQuantity = (value) =>
+  value === null || value === undefined || String(value).trim() === ""
+    ? ""
+    : formatQuantityVi(parseNumber(value));
+
 function useWarehouseReleaseActualController({ onSuccess } = {}) {
   const { canDo } = useAuth();
 
@@ -68,6 +85,7 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
   const [headerData, setHeaderData] = useState(EMPTY_HEADER);
   const [items, setItems] = useState([]);
   const [fillActualQuantity, setFillActualQuantity] = useState(false);
+  const [releaseAllRowId, setReleaseAllRowId] = useState(null);
 
   const fetchReleaseDetail = async (releaseCode) => {
     if (!releaseCode) return false;
@@ -128,15 +146,8 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
             line.goods_conversion_ratio ||
             line.unit_conversion_ratio ||
             1,
-          requested_quantity: formatViNumber(
-            line.requested_quantity,
-            2
-          ),
-          actual_quantity:
-            line.actual_quantity === null ||
-            line.actual_quantity === undefined
-              ? ""
-              : formatViNumber(line.actual_quantity, 2),
+          requested_quantity: formatQuantity(line.requested_quantity),
+          actual_quantity: formatQuantity(line.actual_quantity),
         }))
       );
 
@@ -188,7 +199,21 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
         item.id === rowId
           ? {
               ...item,
-              actual_quantity: value,
+              actual_quantity: limitQuantityInput(value),
+              stock_note: null,
+            }
+          : item
+      )
+    );
+  };
+
+  const handleBlurActualQuantity = (rowId) => {
+    setItems((previous) =>
+      previous.map((item) =>
+        item.id === rowId
+          ? {
+              ...item,
+              actual_quantity: formatQuantity(item.actual_quantity),
             }
           : item
       )
@@ -200,8 +225,80 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
       previous.map((item) => ({
         ...item,
         actual_quantity: item.requested_quantity,
+        stock_note: null,
       }))
     );
+  };
+
+  // Điền toàn bộ tồn của kho vào SL thực xuất, quy về đơn vị của dòng.
+  const handleReleaseAllStock = async (row) => {
+    try {
+      setReleaseAllRowId(row.id);
+
+      const stock = await getReleaseAvailableStock({
+        warehouse_id: headerData.warehouse_id,
+        goods_id: row.goods_id,
+        exclude_release_id: releaseId,
+      });
+
+      const { quantity, ratio } = getReleaseAllQuantity(
+        stock,
+        row.goods_unit_id,
+        items
+          .filter(
+            (item) => item.id !== row.id && item.goods_id === row.goods_id
+          )
+          .map((item) => ({
+            unitId: item.goods_unit_id,
+            quantity: parseNumber(item.actual_quantity),
+          }))
+      );
+
+      const note = describeReleaseStock(stock);
+
+      if (quantity <= 0) {
+        alert(`${row.goods_code}: không còn tồn để xuất. ${note.text}.`);
+        return;
+      }
+
+      const requested = parseNumber(row.requested_quantity);
+      const excess = quantity - requested;
+
+      // SL thực xuất không được quá SL yêu cầu. Chỉ hơn phần lẻ do quy đổi thì
+      // điền đúng SL yêu cầu: kho vẫn về 0 lúc hoàn thành.
+      if (excess > 0 && !isConversionResidue(excess, ratio)) {
+        alert(
+          `${row.goods_code}: tồn kho là ${formatQuantityVi(quantity)} ` +
+            `${row.goods_unit_name}, lớn hơn SL yêu cầu ` +
+            `${formatQuantityVi(requested)}.\n` +
+            "Muốn xuất hết, hãy tăng SL yêu cầu trên lệnh xuất trước."
+        );
+        return;
+      }
+
+      setFillActualQuantity(false);
+      setItems((previous) =>
+        previous.map((item) =>
+          item.id === row.id
+            ? {
+                ...item,
+                actual_quantity: formatQuantityVi(
+                  Math.min(quantity, requested)
+                ),
+                stock_note: note,
+              }
+            : item
+        )
+      );
+    } catch (error) {
+      console.error(
+        "LOAD AVAILABLE STOCK ERROR:",
+        error.response?.data || error
+      );
+      alert(error.response?.data?.message || "Không lấy được tồn kho");
+    } finally {
+      setReleaseAllRowId(null);
+    }
   };
 
   const handleFillActualToggle = (checked) => {
@@ -246,13 +343,11 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
     if (overQuantityItem) {
       alert(
         `SL thực xuất của vật tư ${overQuantityItem.goods_code} không được lớn hơn SL yêu cầu.\n` +
-          `SL yêu cầu: ${formatViNumber(
-            overQuantityItem.requested_quantity,
-            2
+          `SL yêu cầu: ${formatQuantity(
+            overQuantityItem.requested_quantity
           )}\n` +
-          `SL thực xuất: ${formatViNumber(
-            overQuantityItem.actual_quantity,
-            2
+          `SL thực xuất: ${formatQuantity(
+            overQuantityItem.actual_quantity
           )}`
       );
 
@@ -275,8 +370,10 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
       item_id: item.item_id,
       goods_id: item.goods_id,
       goods_unit_id: item.goods_unit_id || null,
-      requested_quantity: parseNumber(item.requested_quantity),
-      actual_quantity: parseNumber(item.actual_quantity),
+      requested_quantity: truncateQuantity(
+        parseNumber(item.requested_quantity)
+      ),
+      actual_quantity: truncateQuantity(parseNumber(item.actual_quantity)),
       is_delete: false,
     })),
   });
@@ -387,12 +484,15 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
     headerData,
     items,
     fillActualQuantity,
+    releaseAllRowId,
 
     openActualModal,
     closeActualModal,
 
     handleChangeActualQuantity,
+    handleBlurActualQuantity,
     handleFillActualToggle,
+    handleReleaseAllStock,
     handleSaveActualQuantity,
     handleCompleteRelease,
 

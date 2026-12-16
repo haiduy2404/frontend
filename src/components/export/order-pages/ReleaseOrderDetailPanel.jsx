@@ -59,7 +59,6 @@ function ReleaseOrderDetailPanel({
             selectedRow={selectedRow}
             detailRows={detailRows}
             parseNumber={parseNumber}
-            formatViNumber={formatViNumber}
           />
 
 

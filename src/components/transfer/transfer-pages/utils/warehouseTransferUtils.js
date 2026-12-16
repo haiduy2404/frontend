@@ -1,4 +1,5 @@
 import { formatApiDateTimeVi } from "../../../../utils/dateUtils";
+import { formatQuantityVi } from "../../../../utils/quantityFormat";
 
 export const normalizeWarehouseTransferPage = (data) => {
   const candidates = [
@@ -146,11 +147,10 @@ export const getItemUnit = (item) =>
   item?.item?.unit_name ||
   "-";
 
-export const formatQuantity = (value) =>
-  new Intl.NumberFormat("vi-VN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(toNumber(value));
+export const formatQuantity = (value) => formatQuantityVi(toNumber(value));
+
+// Số mặt hàng là số đếm, không hiện phần thập phân.
+export const formatCount = (value) => toNumber(value).toLocaleString("vi-VN");
 
 // new Date(value) ở đây từng đọc "05/10/2026" theo kiểu Mỹ và hiện ra 10/05/2026;
 // ngày > 12 thì ra Invalid Date, UI mất hẳn ngày. Xem parseApiDateTime.

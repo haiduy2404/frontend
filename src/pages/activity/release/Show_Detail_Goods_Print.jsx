@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { RiArrowLeftLine } from "react-icons/ri";
 import "../../../styles/Show_Detail_Goods_Print.css";
 import { printWithPageSize, PAGE_SIZE } from "../../../utils/printUtils";
+import { formatQuantityVi } from "../../../utils/quantityFormat";
 import { getReleaseOrderByCode } from "../../../services/releaseOrderService";
 
 function ShowDetailGoodsPrint() {
@@ -35,11 +36,7 @@ function ShowDetailGoodsPrint() {
     return Number.isFinite(number) ? number : 0;
   };
 
-  const formatViNumber = (value, fractionDigits = 2) =>
-    parseNumber(value).toLocaleString("vi-VN", {
-      minimumFractionDigits: fractionDigits,
-      maximumFractionDigits: fractionDigits,
-    });
+  const formatQuantity = (value) => formatQuantityVi(parseNumber(value));
 
   const formatViDate = (value) => {
     if (!value) return "—";
@@ -328,10 +325,7 @@ function ShowDetailGoodsPrint() {
                             </td>
 
                             <td className="show-print-number">
-                              {formatViNumber(
-                                line.requested_quantity,
-                                2
-                              )}
+                              {formatQuantity(line.requested_quantity)}
                             </td>
                           </tr>
                         ))
@@ -354,7 +348,7 @@ function ShowDetailGoodsPrint() {
                           </td>
 
                           <td className="show-print-number">
-                            {formatViNumber(totalRequested, 2)}
+                            {formatQuantity(totalRequested)}
                           </td>
                         </tr>
                       )}

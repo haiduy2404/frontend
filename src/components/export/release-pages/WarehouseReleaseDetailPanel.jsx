@@ -54,7 +54,6 @@ function WarehouseReleaseDetailPanel({
             selectedRow={selectedRow}
             detailRows={detailRows}
             parseNumber={parseNumber}
-            formatViNumber={formatViNumber}
           />
 
           <div className="warehouse-release-detail-body-layout">

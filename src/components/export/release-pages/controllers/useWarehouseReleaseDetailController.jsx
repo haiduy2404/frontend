@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { getReleaseOrderByCode } from "../../../../services/releaseOrderService";
+import { formatQuantityVi } from "../../../../utils/quantityFormat";
 
 const unwrapData = (response) => response?.data || response;
 
@@ -140,12 +141,12 @@ function useWarehouseReleaseDetailController() {
             "",
 
           conversion_ratio: conversionRatio,
-          requested_quantity: formatViNumber(requestedQuantity, 2),
+          requested_quantity: formatQuantityVi(requestedQuantity),
           actual_quantity:
             item.actual_quantity === null ||
             item.actual_quantity === undefined
               ? ""
-              : formatViNumber(actualQuantity, 2),
+              : formatQuantityVi(actualQuantity),
         };
       });
 

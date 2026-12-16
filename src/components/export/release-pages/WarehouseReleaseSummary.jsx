@@ -1,8 +1,9 @@
+import { formatQuantityVi } from "../../../utils/quantityFormat";
+
 function WarehouseReleaseSummary({
   selectedRow,
   detailRows,
   parseNumber,
-  formatViNumber,
 }) {
   if (!selectedRow) return null;
 
@@ -34,7 +35,7 @@ function WarehouseReleaseSummary({
       <div className="warehouse-release-summary-item total">
         <span>SL YÊU CẦU</span>
         <strong>
-          {formatViNumber(totalRequested, 2)}
+          {formatQuantityVi(totalRequested)}
         </strong>
         <small>{detailRows.length} mặt hàng</small>
       </div>
@@ -42,7 +43,7 @@ function WarehouseReleaseSummary({
       <div className="warehouse-release-summary-item actual">
         <span>SL THỰC XUẤT</span>
         <strong>
-          {formatViNumber(totalActual, 2)}
+          {formatQuantityVi(totalActual)}
         </strong>
         <small>Số lượng đã nhập</small>
       </div>

@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import "../../../styles/ProcessingA5Print.css";
 import { printWithPageSize, PAGE_SIZE } from "../../../utils/printUtils";
+import { formatQuantityVi } from "../../../utils/quantityFormat";
 import { getReleaseOrderByCode } from "../../../services/releaseOrderService";
 import { formatViDateLong } from "../../../utils/dateUtils";
 
@@ -33,12 +34,7 @@ function ProcessingA5Print() {
     return Number.isNaN(number) ? 0 : number;
   };
 
-  const formatViNumber = (value, fractionDigits = 2) => {
-    return parseNumber(value).toLocaleString("vi-VN", {
-      minimumFractionDigits: fractionDigits,
-      maximumFractionDigits: fractionDigits,
-    });
-  };
+  const formatQuantity = (value) => formatQuantityVi(parseNumber(value));
 
 
   useEffect(() => {
@@ -204,10 +200,7 @@ function ProcessingA5Print() {
 
           <td className="processing-print-number-cell-a5">
             {line
-              ? formatViNumber(
-                  line.actual_quantity_in_default_unit,
-                  2
-                )
+              ? formatQuantity(line.actual_quantity_in_default_unit)
               : ""}
           </td>
 

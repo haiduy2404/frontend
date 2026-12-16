@@ -16,6 +16,12 @@ import {
   formatPickerDateToViDate,
   autoFillYear,
 } from "../../../utils/dateUtils";
+import {
+  formatQuantityVi,
+  limitQuantityInput,
+  roundQuantity,
+  truncateQuantity,
+} from "../../../utils/quantityFormat";
 
 import {
   createWarehouseTransfer,
@@ -144,8 +150,8 @@ export default function WarehouseTransferDetailPage() {
       unit_name: "",
       conversion_rate: 1,
       remaining_quantity: 0,
-      transfer_quantity: "1,00",
-      transfer_main_quantity: "1,00",
+      transfer_quantity: "1,000",
+      transfer_main_quantity: "1,000",
     },
   ]);
 
@@ -189,14 +195,7 @@ export default function WarehouseTransferDetailPage() {
     return Number.isNaN(number) ? 0 : number;
   };
 
-  const formatViNumber = (value, fractionDigits = 2) => {
-    const number = parseNumber(value);
-
-    return number.toLocaleString("vi-VN", {
-      minimumFractionDigits: fractionDigits,
-      maximumFractionDigits: fractionDigits,
-    });
-  };
+  const formatQuantity = (value) => formatQuantityVi(parseNumber(value));
 
   const createEmptyRow = () => ({
     row_id: Date.now(),
@@ -208,8 +207,8 @@ export default function WarehouseTransferDetailPage() {
     unit_name: "",
     conversion_rate: 1,
     remaining_quantity: 0,
-    transfer_quantity: "1,00",
-    transfer_main_quantity: "1,00",
+    transfer_quantity: "1,000",
+    transfer_main_quantity: "1,000",
   });
 
   const loadWarehouses = async () => {
@@ -288,13 +287,12 @@ const loadStockItems = async (_warehouseId, keyword = "") => {
                     goods_name: item.goods_name || "",
                     unit_name: item.goods_unit_name || "",
                     conversion_rate: item.conversion_ratio || 1,
-                    remaining_quantity: formatViNumber(item.available_quantity ?? item.remaining_quantity ?? 0, 2),
-                    transfer_quantity: formatViNumber(item.quantity || 0, 2),
-                    transfer_main_quantity: formatViNumber(
+                    remaining_quantity: formatQuantity(item.available_quantity ?? item.remaining_quantity ?? 0),
+                    transfer_quantity: formatQuantity(item.quantity || 0),
+                    transfer_main_quantity: formatQuantity(
                         item.quantity_in_default_unit ||
                         item.quantity ||
-                        0,
-                        2
+                        0
                     ),
                 }))
                 : [createEmptyRow()]
@@ -642,7 +640,9 @@ const handleFromWarehouseChange = async (warehouseId) => {
           const qty = parseNumber(value);
           const rate = parseNumber(nextRow.conversion_rate || 1);
 
-          nextRow.transfer_main_quantity = formatViNumber(qty * rate, 2);
+          nextRow.transfer_main_quantity = formatQuantityVi(
+            roundQuantity(qty * rate)
+          );
         }
 
         return nextRow;
@@ -712,14 +712,15 @@ const handleSelectInventory = (rowId, goods) => {
 
         // getGoods không phải API tồn kho theo kho
         remaining_quantity:
-          goods.quantity ??
-          goods.remaining_quantity ??
-          0,
+          formatQuantity(
+            goods.quantity ??
+              goods.remaining_quantity ??
+              0
+          ),
 
         transfer_main_quantity:
-          formatViNumber(
-            qty * parseNumber(conversionRate),
-            2
+          formatQuantityVi(
+            roundQuantity(qty * parseNumber(conversionRate))
           ),
       };
     })
@@ -769,7 +770,7 @@ const handleSelectInventory = (rowId, goods) => {
                 item_id: row.item_id || null,
                 goods_id: row.goods_id,
                 goods_unit_id: row.goods_unit_id || null,
-                quantity: parseNumber(row.transfer_quantity),
+                quantity: truncateQuantity(parseNumber(row.transfer_quantity)),
                 is_delete: false,
                 sort_order: index + 1,
                 })),
@@ -778,7 +779,7 @@ const handleSelectInventory = (rowId, goods) => {
                 item_id: row.item_id || null,
                 goods_id: row.goods_id,
                 goods_unit_id: row.goods_unit_id || null,
-                quantity: parseNumber(row.transfer_quantity),
+                quantity: truncateQuantity(parseNumber(row.transfer_quantity)),
                 is_delete: true,
         })),
     ],
@@ -1327,18 +1328,14 @@ const handleSelectInventory = (rowId, goods) => {
                                 handleRowChange(
                                   row.row_id,
                                   "transfer_quantity",
-                                  e.target.value
+                                  limitQuantityInput(e.target.value)
                                 )
                               }
                               onBlur={(e) =>
                                 handleRowChange(
                                   row.row_id,
                                   "transfer_quantity",
-                                  formatViNumber(
-                                    e.target
-                                      .value,
-                                    2
-                                  )
+                                  formatQuantity(e.target.value)
                                 )
                               }
                             />

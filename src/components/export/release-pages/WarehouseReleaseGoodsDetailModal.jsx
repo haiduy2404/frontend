@@ -1,4 +1,5 @@
 import { RiCloseLine, RiSearchLine } from "react-icons/ri";
+import { formatQuantityVi } from "../../../utils/quantityFormat";
 
 function WarehouseReleaseGoodsDetailModal({
   open,
@@ -108,10 +109,10 @@ function WarehouseReleaseGoodsDetailModal({
                   <tr className="warehouse-release-total-row">
                     <td colSpan={5}>Tổng</td>
                     <td className="number-col">
-                      {formatViNumber(totalRequested, 2)}
+                      {formatQuantityVi(totalRequested)}
                     </td>
                     <td className="number-col">
-                      {formatViNumber(totalActual, 2)}
+                      {formatQuantityVi(totalActual)}
                     </td>
                   </tr>
                 )}
