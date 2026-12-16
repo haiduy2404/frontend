@@ -127,6 +127,19 @@ export const recheckRelease = async (payload) => {
   return response.data;
 };
 
+/**
+ * Tồn hiện tại của một mã ở kho xuất (nút "Xuất hết tồn"). Chỉ đọc.
+ * -> { on_hand, unit_name, pending_quantity, pending_release_codes, conversion_ratios }
+ */
+export const getReleaseAvailableStock = async (params) => {
+  const response = await axiosInstance.get(
+    "/inventory/warehouse-releases/available-stock",
+    { params }
+  );
+
+  return response.data?.data ?? response.data;
+};
+
 export default {
   getReleaseOrdersPageable,
   getReleaseOrderByCode,

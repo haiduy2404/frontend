@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 import "../../../styles/IndustrialA4Print.css";
 import { printWithPageSize, PAGE_SIZE } from "../../../utils/printUtils";
+import { formatQuantityVi } from "../../../utils/quantityFormat";
 import {
   getReleaseOrderByCode,
   updateReleasePrinted,
@@ -38,12 +39,7 @@ function IndustrialA4Print() {
     return Number.isNaN(number) ? 0 : number;
   };
 
-  const formatViNumber = (value, fractionDigits = 2) => {
-    return parseNumber(value).toLocaleString("vi-VN", {
-      minimumFractionDigits: fractionDigits,
-      maximumFractionDigits: fractionDigits,
-    });
-  };
+  const formatQuantity = (value) => formatQuantityVi(parseNumber(value));
 
 const handlePrint = async () => {
   if (!release?.id) {
@@ -287,19 +283,13 @@ const handlePrint = async () => {
 
           <td className="release-print-number-cell">
             {line
-              ? formatViNumber(
-                  line.request_quantity_in_default_unit,
-                  2
-                )
+              ? formatQuantity(line.request_quantity_in_default_unit)
               : ""}
           </td>
 
           <td className="release-print-number-cell">
             {line
-              ? formatViNumber(
-                  line.actual_quantity_in_default_unit,
-                  2
-                )
+              ? formatQuantity(line.actual_quantity_in_default_unit)
               : ""}
           </td>
 

@@ -1,4 +1,5 @@
 import {
+  formatCount,
   formatQuantity,
   getItemCode,
   getItemName,
@@ -44,7 +45,7 @@ export default function WarehouseTransferGoodsPanel({
             <small>Tổng số mặt hàng</small>
 
             <strong>
-              {formatQuantity(detail.totalItems)}
+              {formatCount(detail.totalItems)}
             </strong>
 
             <span>mặt hàng</span>

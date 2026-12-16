@@ -1,8 +1,9 @@
+import { formatQuantityVi } from "../../../utils/quantityFormat";
+
 function ReleaseOrderSummary({
   selectedRow,
   detailRows,
   parseNumber,
-  formatViNumber,
 }) {
   if (!selectedRow) {
     return null;
@@ -50,10 +51,7 @@ function ReleaseOrderSummary({
         </span>
 
         <strong>
-          {formatViNumber(
-            totalRequested,
-            2
-          )}
+          {formatQuantityVi(totalRequested)}
         </strong>
 
         <small>

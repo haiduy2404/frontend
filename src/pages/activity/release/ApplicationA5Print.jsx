@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import "../../../styles/ReleasePrintPageA5.css";
 import { printWithPageSize, PAGE_SIZE } from "../../../utils/printUtils";
+import { formatQuantityVi } from "../../../utils/quantityFormat";
 import { getReleaseOrderByCode } from "../../../services/releaseOrderService";
 import { formatViDateLong } from "../../../utils/dateUtils";
 
@@ -35,12 +36,7 @@ function ApplicationA5Print() {
     return Number.isNaN(number) ? 0 : number;
   };
 
-  const formatViNumber = (value, fractionDigits = 2) => {
-    return parseNumber(value).toLocaleString("vi-VN", {
-      minimumFractionDigits: fractionDigits,
-      maximumFractionDigits: fractionDigits,
-    });
-  };
+  const formatQuantity = (value) => formatQuantityVi(parseNumber(value));
 
   useEffect(() => {
     const fetchData = async () => {
@@ -196,8 +192,8 @@ function ApplicationA5Print() {
           <td className="release-print-name-cell-a5">{line?.goods_name || ""}</td>
           <td className="release-print-center-cell-a5">{line?.goods_code || ""}</td>
           <td className="release-print-center-cell-a5">{line?.default_goods_unit_name || line?.unit_name || ""}</td>
-          <td className="release-print-number-cell-a5">{line ? formatViNumber(line.request_quantity_in_default_unit, 2) : ""}</td>
-          <td className="release-print-number-cell-a5">{line ? formatViNumber(line.actual_quantity_in_default_unit, 2) : ""}</td>
+          <td className="release-print-number-cell-a5">{line ? formatQuantity(line.request_quantity_in_default_unit) : ""}</td>
+          <td className="release-print-number-cell-a5">{line ? formatQuantity(line.actual_quantity_in_default_unit) : ""}</td>
           <td className="release-print-number-cell-a5"></td>
           <td className="release-print-number-cell-a5"></td>
         </tr>

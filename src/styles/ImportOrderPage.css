@@ -1927,10 +1927,17 @@
 
 /* ---------- Modal search ---------- */
 
-.detail-search {
-  width: fit-content;
+/* Phải khoanh trong modal và đặt lại flex: .detail-search còn được các trang khác
+   định nghĩa, CSS nạp chung nên "flex: 0 0 38px" từng ép ô này rộng có 38px. */
+.import-order-goods-modal .detail-search {
+  flex: 0 1 280px;
+  width: 280px;
+  min-height: 0;
   max-width: 100%;
   height: 32px;
+  margin: 0;
+  padding: 0;
+  gap: 0;
 
   display: flex;
   align-items: center;
@@ -1943,7 +1950,7 @@
   background: #ffffff;
 }
 
-.detail-search > span {
+.import-order-goods-modal .detail-search > span {
   padding-left: 9px;
 
   flex: 0 0 auto;
@@ -1951,8 +1958,10 @@
   font-size: 14px;
 }
 
-.detail-search input {
-  width: 210px;
+.import-order-goods-modal .detail-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
   height: 100%;
 
   padding: 0 9px 0 7px;
@@ -2059,62 +2068,59 @@
   text-align: center;
 }
 
-/* preserve all current detail columns */
-.import-list-detail-table th:nth-child(1),
-.import-list-detail-table td:nth-child(1) {
-  width: 42px;
-  text-align: center;
+/* Độ rộng đặt ở <col> với selector đủ mạnh: .col-code, .col-name... còn được các
+   trang lệnh xuất / điều chuyển định nghĩa ở phạm vi toàn cục, và với
+   table-layout: fixed thì <col> thắng độ rộng của th/td, từng ép cột Thuế VAT
+   về 0px. */
+.import-list-detail-table col.col-stt {
+  width: 48px;
 }
 
-.import-list-detail-table th:nth-child(2),
-.import-list-detail-table td:nth-child(2) {
+.import-list-detail-table col.col-code {
   width: 105px;
 }
 
-.import-list-detail-table th:nth-child(3),
-.import-list-detail-table td:nth-child(3) {
-  width: 220px;
+.import-list-detail-table col.col-name {
+  width: 240px;
 }
 
-.import-list-detail-table th:nth-child(4),
-.import-list-detail-table td:nth-child(4) {
+.import-list-detail-table col.col-unit {
   width: 70px;
 }
 
-.import-list-detail-table th:nth-child(5),
-.import-list-detail-table td:nth-child(5) {
-  width: 100px;
+.import-list-detail-table col.col-qty {
+  width: 105px;
 }
 
-.import-list-detail-table th:nth-child(6),
-.import-list-detail-table td:nth-child(6) {
-  width: 95px;
+.import-list-detail-table col.col-check {
+  width: 92px;
 }
 
-.import-list-detail-table th:nth-child(7),
-.import-list-detail-table td:nth-child(7) {
-  width: 95px;
-}
-
-.import-list-detail-table th:nth-child(8),
-.import-list-detail-table td:nth-child(8) {
-  width: 88px;
-  text-align: center;
-}
-
-.import-list-detail-table th:nth-child(9),
-.import-list-detail-table td:nth-child(9) {
+.import-list-detail-table col.col-price {
   width: 110px;
 }
 
-.import-list-detail-table th:nth-child(10),
-.import-list-detail-table td:nth-child(10) {
+.import-list-detail-table col.col-amount {
   width: 120px;
+}
+
+.import-list-detail-table col.col-vat {
+  width: 80px;
+}
+
+.import-list-detail-table th:nth-child(1),
+.import-list-detail-table td:nth-child(1) {
+  text-align: center;
 }
 
 .import-list-detail-table th:nth-child(n + 5),
 .import-list-detail-table td:nth-child(n + 5) {
   text-align: right;
+}
+
+.import-list-detail-table th:nth-child(8),
+.import-list-detail-table td:nth-child(8) {
+  text-align: center;
 }
 
 /* ---------- Modal money summary ---------- */

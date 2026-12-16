@@ -165,14 +165,8 @@ function ImportOrderGoodsDetailModal({
               detailLoading={
                 detailLoading
               }
-              detailRows={
-                detailRows
-              }
               filteredDetailRows={
                 filteredDetailRows
-              }
-              detailTotalAmount={
-                detailTotalAmount
               }
               parseMoney={
                 parseMoney
