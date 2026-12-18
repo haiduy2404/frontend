@@ -7,15 +7,9 @@ import {
   truncateQuantity,
 } from "../../../../utils/quantityFormat";
 import {
-  describeReleaseStock,
-  getReleaseAllQuantity,
-  isConversionResidue,
-} from "../../../../utils/releaseAllStock";
-import {
   getReleaseOrderByCode,
   updateReleaseOrder,
   completeReleaseOrder,
-  getReleaseAvailableStock,
 } from "../../../../services/releaseOrderService";
 
 const EMPTY_HEADER = {
@@ -85,7 +79,11 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
   const [headerData, setHeaderData] = useState(EMPTY_HEADER);
   const [items, setItems] = useState([]);
   const [fillActualQuantity, setFillActualQuantity] = useState(false);
-  const [releaseAllRowId, setReleaseAllRowId] = useState(null);
+  const [status, setStatus] = useState("");
+
+  // Phiếu đã hoàn thành hoặc đã hủy thì chỉ xem, không lưu hay hoàn thành nữa.
+  const isClosed = status === "COMPLETED" || status === "CANCELLED";
+  const canEditActual = canSaveActual && !isClosed;
 
   const fetchReleaseDetail = async (releaseCode) => {
     if (!releaseCode) return false;
@@ -97,6 +95,7 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
       const data = unwrapData(response);
 
       setReleaseId(data.id);
+      setStatus(data.status || "");
 
       setHeaderData({
         code: data.code || data.release_code || releaseCode,
@@ -148,6 +147,8 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
             1,
           requested_quantity: formatQuantity(line.requested_quantity),
           actual_quantity: formatQuantity(line.actual_quantity),
+          // Tồn hiện tại của mã ở kho xuất, đã quy theo ĐVT của dòng.
+          stock_quantity: line.stock_quantity ?? null,
         }))
       );
 
@@ -200,7 +201,6 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
           ? {
               ...item,
               actual_quantity: limitQuantityInput(value),
-              stock_note: null,
             }
           : item
       )
@@ -225,80 +225,8 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
       previous.map((item) => ({
         ...item,
         actual_quantity: item.requested_quantity,
-        stock_note: null,
       }))
     );
-  };
-
-  // Điền toàn bộ tồn của kho vào SL thực xuất, quy về đơn vị của dòng.
-  const handleReleaseAllStock = async (row) => {
-    try {
-      setReleaseAllRowId(row.id);
-
-      const stock = await getReleaseAvailableStock({
-        warehouse_id: headerData.warehouse_id,
-        goods_id: row.goods_id,
-        exclude_release_id: releaseId,
-      });
-
-      const { quantity, ratio } = getReleaseAllQuantity(
-        stock,
-        row.goods_unit_id,
-        items
-          .filter(
-            (item) => item.id !== row.id && item.goods_id === row.goods_id
-          )
-          .map((item) => ({
-            unitId: item.goods_unit_id,
-            quantity: parseNumber(item.actual_quantity),
-          }))
-      );
-
-      const note = describeReleaseStock(stock);
-
-      if (quantity <= 0) {
-        alert(`${row.goods_code}: không còn tồn để xuất. ${note.text}.`);
-        return;
-      }
-
-      const requested = parseNumber(row.requested_quantity);
-      const excess = quantity - requested;
-
-      // SL thực xuất không được quá SL yêu cầu. Chỉ hơn phần lẻ do quy đổi thì
-      // điền đúng SL yêu cầu: kho vẫn về 0 lúc hoàn thành.
-      if (excess > 0 && !isConversionResidue(excess, ratio)) {
-        alert(
-          `${row.goods_code}: tồn kho là ${formatQuantityVi(quantity)} ` +
-            `${row.goods_unit_name}, lớn hơn SL yêu cầu ` +
-            `${formatQuantityVi(requested)}.\n` +
-            "Muốn xuất hết, hãy tăng SL yêu cầu trên lệnh xuất trước."
-        );
-        return;
-      }
-
-      setFillActualQuantity(false);
-      setItems((previous) =>
-        previous.map((item) =>
-          item.id === row.id
-            ? {
-                ...item,
-                actual_quantity: formatQuantityVi(
-                  Math.min(quantity, requested)
-                ),
-                stock_note: note,
-              }
-            : item
-        )
-      );
-    } catch (error) {
-      console.error(
-        "LOAD AVAILABLE STOCK ERROR:",
-        error.response?.data || error
-      );
-      alert(error.response?.data?.message || "Không lấy được tồn kho");
-    } finally {
-      setReleaseAllRowId(null);
-    }
   };
 
   const handleFillActualToggle = (checked) => {
@@ -477,14 +405,14 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
     saving,
     completing,
 
-    canSaveActual,
-    canComplete,
+    canSaveActual: canEditActual,
+    canComplete: canComplete && !isClosed,
 
     releaseId,
     headerData,
     items,
     fillActualQuantity,
-    releaseAllRowId,
+    isClosed,
 
     openActualModal,
     closeActualModal,
@@ -492,7 +420,6 @@ function useWarehouseReleaseActualController({ onSuccess } = {}) {
     handleChangeActualQuantity,
     handleBlurActualQuantity,
     handleFillActualToggle,
-    handleReleaseAllStock,
     handleSaveActualQuantity,
     handleCompleteRelease,
 

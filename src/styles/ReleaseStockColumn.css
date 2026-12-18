@@ -1,0 +1,18 @@
+/* Cột "Tồn kho" trong modal Nhập SL thực xuất. */
+.warehouse-release-actual-table col.release-stock-col {
+  width: 130px;
+}
+
+.warehouse-release-actual-table td.release-stock-cell {
+  color: #475569;
+}
+
+/* SL thực xuất đang nhập lớn hơn tồn. */
+.warehouse-release-actual-table td.release-stock-cell.is-short {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.warehouse-release-actual-table.has-stock-col {
+  min-width: 1140px;
+}

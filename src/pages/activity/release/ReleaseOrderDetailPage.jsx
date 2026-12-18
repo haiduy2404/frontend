@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../contexts/AuthContext";
 import "../../../styles/ReleaseOrderDetailPage.css";
-import ReleaseAllStockCell from "../../../components/release/ReleaseAllStockCell";
 import ReleaseRecheckModal from "../../../components/release/ReleaseRecheckModal";
 import { getWarehouses } from "../../../services/warehouseService";
 import { getGoods } from "../../../services/goodsService";
@@ -14,7 +13,6 @@ import {
   updateReleaseOrder,
   getReleaseReferencesPageable,
   recheckRelease,
-  getReleaseAvailableStock,
 } from "../../../services/releaseOrderService";
 import {
   getCurrentTerms,
@@ -30,10 +28,6 @@ import {
   limitQuantityInput,
   truncateQuantity,
 } from "../../../utils/quantityFormat";
-import {
-  describeReleaseStock,
-  getReleaseAllQuantity,
-} from "../../../utils/releaseAllStock";
 
 import {
   RiAddLine,
@@ -566,8 +560,6 @@ const evaluateQuantityExpression = (value) => {
     },
   ]);
 
-  const [releaseAllRowId, setReleaseAllRowId] = useState(null);
-
   const createEmptyRow = () => ({
     id: Date.now(),
     release_inventory_id: "",
@@ -747,7 +739,6 @@ const evaluateQuantityExpression = (value) => {
 
         return {
           ...item,
-          stock_note: null,
           goods_id: goods.goods_id || goods.id,
           goods_code: goods.goods_code || goods.code || "",
           goods_name: goods.goods_name || goods.name || "",
@@ -780,7 +771,6 @@ const evaluateQuantityExpression = (value) => {
 
         return {
           ...item,
-          stock_note: null,
           unit_id: unitId,
           unit: selectedUnit?.unit_name || item.unit,
           conversion_ratio:
@@ -802,14 +792,6 @@ const evaluateQuantityExpression = (value) => {
             ...item,
             [field]: value,
           };
-
-          // Sửa tay thì ghi chú tồn của lần bấm "Xuất hết tồn" không còn đúng.
-          if (
-            field === "requested_quantity" &&
-            value !== item.requested_quantity
-          ) {
-            nextItem.stock_note = null;
-          }
 
           if (field === "marked_old") {
             nextItem.actual_quantity = value ? item.requested_quantity : "0,000";
@@ -849,70 +831,6 @@ const evaluateQuantityExpression = (value) => {
 
       return true;
     };
-
-  // Điền toàn bộ tồn của kho, quy về đơn vị đang chọn. Chỉ điền vào ô: user vẫn
-  // sửa được và lưu như bình thường.
-  const handleReleaseAllStock = async (row) => {
-    if (!headerData.warehouse_id) {
-      alert("Vui lòng chọn kho xuất trước");
-      return;
-    }
-
-    try {
-      setReleaseAllRowId(row.id);
-
-      const stock = await getReleaseAvailableStock({
-        warehouse_id: headerData.warehouse_id,
-        goods_id: row.goods_id,
-        ...(!isCreateMode && releaseId
-          ? { exclude_release_id: releaseId }
-          : {}),
-      });
-
-      const { quantity } = getReleaseAllQuantity(
-        stock,
-        row.unit_id,
-        items
-          .filter(
-            (item) => item.id !== row.id && item.goods_id === row.goods_id
-          )
-          .map((item) => ({
-            unitId: item.unit_id,
-            quantity: evaluateQuantityExpression(item.requested_quantity) ?? 0,
-          }))
-      );
-
-      const note = describeReleaseStock(stock);
-
-      if (quantity <= 0) {
-        alert(`${row.goods_code}: không còn tồn để xuất. ${note.text}.`);
-        return;
-      }
-
-      const value = formatQuantityVi(quantity);
-
-      setItems((prev) =>
-        prev.map((item) =>
-          // Đổi mã hoặc đơn vị trong lúc chờ thì số vừa lấy không còn đúng.
-          item.id === row.id &&
-          item.goods_id === row.goods_id &&
-          item.unit_id === row.unit_id
-            ? {
-                ...item,
-                requested_quantity: value,
-                actual_quantity: item.marked_old ? value : item.actual_quantity,
-                stock_note: note,
-              }
-            : item
-        )
-      );
-    } catch (error) {
-      console.error("LOAD AVAILABLE STOCK ERROR:", error.response?.data || error);
-      alert(error.response?.data?.message || "Không lấy được tồn kho");
-    } finally {
-      setReleaseAllRowId(null);
-    }
-  };
 
   const handleAddRow = (rowId) => {
     setItems((prev) => {
@@ -1867,7 +1785,6 @@ const handleComplete = async () => {
                 <col className="col-unit" />
                 <col className="col-qty" />
                 <col className="col-qty" />
-                {!isPrintMode && <col className="release-all-stock-col" />}
                 <col className="col-action" />
               </colgroup>
 
@@ -1879,7 +1796,6 @@ const handleComplete = async () => {
                   <th>ĐVT</th>
                   <th>Tỷ lệ chuyển đổi</th>
                   <th>SL yêu cầu</th>
-                  {!isPrintMode && <th>Tồn kho</th>}
                   <th></th>
                 </tr>
               </thead>
@@ -2064,15 +1980,6 @@ const handleComplete = async () => {
                     />
                     </td>
 
-                    {!isPrintMode && (
-                      <ReleaseAllStockCell
-                        note={item.stock_note}
-                        loading={releaseAllRowId === item.id}
-                        disabled={!item.goods_id || releaseAllRowId !== null}
-                        onClick={() => handleReleaseAllStock(item)}
-                      />
-                    )}
-
                     <td className="delete-row-col">
                       <div className="detail-action-row add-row-action">
                         <button
@@ -2115,7 +2022,6 @@ const handleComplete = async () => {
                       )
                     )}
                   </td>
-                  {!isPrintMode && <td></td>}
                   <td></td>
                 </tr>
               </tbody>
